@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Load Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #22263a;
+    --border: rgba(255,255,255,0.08);
+    --border2: rgba(255,255,255,0.15);
+    --text: #f0f2ff;
+    --muted: #7a80a0;
+    --accent: #4f7fff;
+    --accent2: #3ecf8e;
+    --accent3: #f5a623;
+    --danger: #ff5e5e;
+    --on-accent: #fff;
+    --radius: 12px;
+    --radius-sm: 8px;
+  }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 0;
+  }
+
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 1.25rem 1.25rem 1rem;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+
+  header h1 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    color: var(--text);
+  }
+
+  header p {
+    font-size: 0.75rem;
+    color: var(--muted);
+    margin-top: 2px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .container {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 1rem 1rem 6rem;
+  }
+
+  .section-label {
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 1.5rem 0 0.6rem;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+  }
+
+  .row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.85rem 1rem;
+    border-bottom: 1px solid var(--border);
+    gap: 1rem;
+  }
+
+  .row:last-child { border-bottom: none; }
+
+  .row-label {
+    font-size: 0.875rem;
+    color: var(--text);
+    flex: 1;
+  }
+
+  .row-value {
+    font-family: 'DM Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--accent2);
+    min-width: 52px;
+    text-align: right;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+
+  .row-value.active { opacity: 1; }
+
+  /* Number input */
+  .num-input {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: var(--surface2);
+    border: 1px solid var(--border2);
+    border-radius: var(--radius-sm);
+    padding: 4px 8px;
+  }
+
+  .num-input input {
+    background: none;
+    border: none;
+    outline: none;
+    color: var(--text);
+    font-family: 'DM Mono', monospace;
+    font-size: 0.9rem;
+    width: 56px;
+    text-align: center;
+  }
+
+  .num-btn {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 1.1rem;
+    padding: 2px 4px;
+    line-height: 1;
+    transition: color 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .num-btn:active { color: var(--text); }
+
+  /* Toggle */
+  .toggle-wrap {
+    display: flex;
+    gap: 4px;
+  }
+
+  .toggle-btn {
+    border: 1px solid var(--border2);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.78rem;
+    font-weight: 500;
+    padding: 5px 12px;
+    cursor: pointer;
+    transition: all 0.15s;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .toggle-btn.yes.active {
+    background: rgba(62,207,142,0.15);
+    border-color: var(--accent2);
+    color: var(--accent2);
+  }
+
+  .toggle-btn.no.active {
+    background: rgba(122,128,160,0.12);
+    border-color: var(--border2);
+    color: var(--text);
+  }
+
+  /* Results panel */
+  .results {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: var(--surface);
+    border-top: 1px solid var(--border2);
+    padding: 1rem 1.25rem;
+    z-index: 20;
+  }
+
+  .results-inner {
+    max-width: 560px;
+    margin: 0 auto;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+  }
+
+  .result-block { text-align: center; flex: 1; }
+
+  .result-label {
+    font-size: 0.65rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+    margin-bottom: 2px;
+  }
+
+  .result-num {
+    font-family: 'DM Mono', monospace;
+    font-size: 1.4rem;
+    font-weight: 500;
+    color: var(--accent);
+    transition: color 0.3s;
+  }
+
+  .result-num.warn { color: var(--accent3); }
+  .result-num.danger { color: var(--danger); }
+
+  .result-unit {
+    font-size: 0.7rem;
+    color: var(--muted);
+    margin-top: 1px;
+  }
+
+  .divider {
+    width: 1px;
+    height: 40px;
+    background: var(--border2);
+  }
+
+  .breakdown-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 0.6rem 1rem;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.82rem;
+  }
+
+  .breakdown-row:last-child { border-bottom: none; }
+  .breakdown-label { color: var(--muted); }
+  .breakdown-val {
+    font-family: 'DM Mono', monospace;
+    color: var(--text);
+    font-size: 0.8rem;
+  }
+
+  .badge {
+    display: inline-block;
+    font-size: 0.65rem;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    padding: 2px 7px;
+    border-radius: 4px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+
+  .badge-blue { background: rgba(79,127,255,0.15); color: var(--accent); }
+  .badge-green { background: rgba(62,207,142,0.12); color: var(--accent2); }
+
+  .note {
+    font-size: 0.72rem;
+    color: var(--muted);
+    padding: 0.7rem 1rem;
+    border-top: 1px solid var(--border);
+    line-height: 1.5;
+    font-style: italic;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>⚡ Load Calculator</h1>
+  <p>Residential electrical load estimator</p>
+</header>
+
+<div class="container">
+
+  <div class="section-label">House Size</div>
+  <div class="card">
+    <div class="row">
+      <div class="row-label">Square Area (m²)</div>
+      <div class="num-input">
+        <button class="num-btn" onclick="adjustNum('area', -10)">−</button>
+        <input type="number" id="area" value="350" min="0" step="10" oninput="calc()">
+        <button class="num-btn" onclick="adjustNum('area', 10)">+</button>
+      </div>
+      <div class="row-value active" id="val-area">— W</div>
+    </div>
+  </div>
+
+  <div class="section-label">Heating &amp; Cooling</div>
+  <div class="card">
+    <div class="row">
+      <div class="row-label">Electric Furnace</div>
+      <div class="toggle-wrap">
+        <button class="toggle-btn yes" onclick="setToggle('furnace','yes',this)">Yes</button>
+        <button class="toggle-btn no active" onclick="setToggle('furnace','no',this)">No</button>
+      </div>
+      <div class="row-value" id="val-furnace">— W</div>
+    </div>
+    <div class="row">
+      <div class="row-label">Number of Baseboards</div>
+      <div class="num-input">
+        <button class="num-btn" onclick="adjustNum('baseboards', -1)">−</button>
+        <input type="number" id="baseboards" value="0" min="0" step="1" oninput="calc()">
+        <button class="num-btn" onclick="adjustNum('baseboards', 1)">+</button>
+      </div>
+      <div class="row-value" id="val-baseboards">— W</div>
+    </div>
+    <div class="row">
+      <div class="row-label">AC</div>
+      <div class="toggle-wrap">
+        <button class="toggle-btn yes active" onclick="setToggle('ac','yes',this)">Yes</button>
+        <button class="toggle-btn no" onclick="setToggle('ac','no',this)">No</button>
+      </div>
+      <div class="row-value active" id="val-ac">— W</div>
+    </div>
+  </div>
+
+  <div class="section-label">Cooking &amp; Hot Water</div>
+  <div class="card">
+    <div class="row">
+      <div class="row-label">Electric Range <span class="badge badge-blue">Primary</span></div>
+      <div class="toggle-wrap">
+        <button class="toggle-btn yes active" id="range-yes" onclick="setToggle('range','yes',this)">Yes</button>
+        <button class="toggle-btn no" onclick="setToggle('range','no',this)">No</button>
+      </div>
+      <div class="row-value active" id="val-range">— W</div>
+    </div>
+    <div class="row">
+      <div class="row-label">Additional Electric Range</div>
+      <div class="toggle-wrap">
+        <button class="toggle-btn yes active" onclick="setToggle('range2','yes',this)">Yes</button>
+        <button class="toggle-btn no" onclick="setToggle('range2','no',this)">No</button>
+      </div>
+      <div class="row-value active" id="val-range2">— W</div>
+    </div>
+    <div class="row">
+      <div class="row-label">Electric HWT</div>
+      <div class="toggle-wrap">
+        <button class="toggle-btn yes" onclick="setToggle('hwt','yes',this)">Yes</button>
+        <button class="toggle-btn no active" onclick="setToggle('hwt','no',this)">No</button>
+      </div>
+      <div class="row-value" id="val-hwt">— W</div>
+    </div>
+  </div>
+
+  <div class="section-label">Dryers</div>
+  <div class="card">
+    <div class="row">
+      <div class="row-label">Electric Dryer <span class="badge badge-blue">Primary</span></div>
+      <div class="toggle-wrap">
+        <button class="toggle-btn yes active" onclick="setToggle('dryer','yes',this)">Yes</button>
+        <button class="toggle-btn no" onclick="setToggle('dryer','no',this)">No</button>
+      </div>
+      <div class="row-value active" id="val-dryer">— W</div>
+    </div>
+    <div class="row">
+      <div class="row-label">Additional Electric Dryer</div>
+      <div class="toggle-wrap">
+        <button class="toggle-btn yes" onclick="setToggle('dryer2','yes',this)">Yes</button>
+        <button class="toggle-btn no active" onclick="setToggle('dryer2','no',this)">No</button>
+      </div>
+      <div class="row-value" id="val-dryer2">— W</div>
+    </div>
+    <div class="note" id="dryer-note" style="display:none">
+      When no electric range is present, dryer loads are adjusted: combined dryer/range total is capped with demand factor applied.
+    </div>
+  </div>
+
+  <div class="section-label">Recreation</div>
+  <div class="card">
+    <div class="row">
+      <div class="row-label">Sauna</div>
+      <div class="toggle-wrap">
+        <button class="toggle-btn yes" onclick="setToggle('sauna','yes',this)">Yes</button>
+        <button class="toggle-btn no active" onclick="setToggle('sauna','no',this)">No</button>
+      </div>
+      <div class="row-value" id="val-sauna">— W</div>
+    </div>
+    <div class="row">
+      <div class="row-label">Jacuzzi</div>
+      <div class="toggle-wrap">
+        <button class="toggle-btn yes" onclick="setToggle('jacuzzi','yes',this)">Yes</button>
+        <button class="toggle-btn no active" onclick="setToggle('jacuzzi','no',this)">No</button>
+      </div>
+      <div class="row-value" id="val-jacuzzi">— W</div>
+    </div>
+  </div>
+
+  <div class="section-label">Electric Vehicles</div>
+  <div class="card">
+    <div class="row">
+      <div class="row-label">EV Charger (30A / 5,760 W)</div>
+      <div class="toggle-wrap">
+        <button class="toggle-btn yes" onclick="setToggle('ev30','yes',this)">Yes</button>
+        <button class="toggle-btn no active" onclick="setToggle('ev30','no',this)">No</button>
+      </div>
+      <div class="row-value" id="val-ev30">— W</div>
+    </div>
+    <div class="row">
+      <div class="row-label">EV Charger (40A / 7,680 W)</div>
+      <div class="toggle-wrap">
+        <button class="toggle-btn yes" onclick="setToggle('ev40','yes',this)">Yes</button>
+        <button class="toggle-btn no active" onclick="setToggle('ev40','no',this)">No</button>
+      </div>
+      <div class="row-value" id="val-ev40">— W</div>
+    </div>
+    <div class="row">
+      <div class="row-label">EV Charger (50A / 9,600 W)</div>
+      <div class="toggle-wrap">
+        <button class="toggle-btn yes active" onclick="setToggle('ev50','yes',this)">Yes</button>
+        <button class="toggle-btn no" onclick="setToggle('ev50','no',this)">No</button>
+      </div>
+      <div class="row-value active" id="val-ev50">— W</div>
+    </div>
+  </div>
+
+  <div class="section-label">Load Breakdown</div>
+  <div class="card" id="breakdown-card">
+    <!-- populated by JS -->
+  </div>
+
+</div>
+
+<div class="results">
+  <div class="results-inner">
+    <div class="result-block">
+      <div class="result-label">Total Watts</div>
+      <div class="result-num" id="out-watts">—</div>
+      <div class="result-unit">W</div>
+    </div>
+    <div class="divider"></div>
+    <div class="result-block">
+      <div class="result-label">Total Amps</div>
+      <div class="result-num" id="out-amps">—</div>
+      <div class="result-unit">A @ 240V</div>
+    </div>
+    <div class="divider"></div>
+    <div class="result-block">
+      <div class="result-label">Service</div>
+      <div class="result-num" id="out-service">—</div>
+      <div class="result-unit">recommended</div>
+    </div>
+  </div>
+</div>
+
+<script>
+const state = {
+  area: 350,
+  furnace: 'no',
+  baseboards: 0,
+  ac: 'yes',
+  range: 'yes',
+  range2: 'yes',
+  hwt: 'no',
+  dryer: 'yes',
+  dryer2: 'no',
+  sauna: 'no',
+  jacuzzi: 'no',
+  ev30: 'no',
+  ev40: 'no',
+  ev50: 'yes',
+};
+
+function setToggle(key, val, btn) {
+  state[key] = val;
+  const wrap = btn.closest('.toggle-wrap');
+  wrap.querySelectorAll('.toggle-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  calc();
+}
+
+function adjustNum(key, delta) {
+  const inp = document.getElementById(key);
+  const newVal = Math.max(0, (parseFloat(inp.value) || 0) + delta);
+  inp.value = newVal;
+  state[key] = newVal;
+  calc();
+}
+
+document.querySelectorAll('input[type=number]').forEach(inp => {
+  inp.addEventListener('input', () => {
+    state[inp.id] = parseFloat(inp.value) || 0;
+    calc();
+  });
+});
+
+function setVal(id, watts, active) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (active && watts > 0) {
+    el.textContent = watts.toLocaleString() + ' W';
+    el.classList.add('active');
+  } else {
+    el.textContent = '— W';
+    el.classList.remove('active');
+  }
+}
+
+function calc() {
+  const area = parseFloat(document.getElementById('area').value) || 0;
+  state.area = area;
+  state.baseboards = parseFloat(document.getElementById('baseboards').value) || 0;
+
+  // Individual loads
+  const f6  = Math.ceil((area - 90) / 90) * 1000 + 5000;
+  const f7  = state.furnace === 'yes' ? 20000 : 0;
+  const f8  = state.baseboards * 1200;
+  const f9  = state.range === 'yes' ? 6000 : 0;
+  const f10 = state.hwt === 'yes' ? 4500 : 0;
+  const f11 = state.sauna === 'yes' ? 8640 : 0;
+  const f12 = state.jacuzzi === 'yes' ? 8640 : 0;
+  const f13 = state.ac === 'yes' ? 3500 : 0;
+  const f14 = state.ev30 === 'yes' ? 5760 : 0;
+  const f15 = state.ev40 === 'yes' ? 7680 : 0;
+  const f16 = state.ev50 === 'yes' ? 9600 : 0;
+
+  // Dryer / additional range with demand factor
+  const hasRange = state.range === 'yes';
+
+  let f17, f18, f19;
+  if (hasRange) {
+    f17 = state.dryer === 'yes' ? 750 : 0;
+    f18 = state.range2 === 'yes' ? 1500 : 0;
+    f19 = state.dryer2 === 'yes' ? 750 : 0;
+  } else {
+    // demand factor applied
+    const base17 = state.dryer  === 'yes' ? 3000 : 0;
+    const base18 = state.range2 === 'yes' ? 6000 : 0;
+    const base19 = state.dryer2 === 'yes' ? 3000 : 0;
+    const baseSum = base17 + base18 + base19;
+    const adjusted = (baseSum - 6000) * 0.25 + 6000;
+    f17 = state.dryer  === 'yes' ? adjusted : 0;
+    f18 = state.range2 === 'yes' ? adjusted : 0;
+    f19 = state.dryer2 === 'yes' ? adjusted : 0;
+  }
+
+  document.getElementById('dryer-note').style.display = hasRange ? 'none' : 'block';
+
+  // Total
+  let total;
+  if (hasRange) {
+    total = f6+f7+f8+f9+f10+f11+f12+f13+f14+f15+f16+f17+f18+f19;
+  } else {
+    const base17 = state.dryer  === 'yes' ? 3000 : 0;
+    const base18 = state.range2 === 'yes' ? 6000 : 0;
+    const base19 = state.dryer2 === 'yes' ? 3000 : 0;
+    total = f6+f7+f8+f9+f10+f11+f12+f13+f14+f15+f16 + Math.min(base17+base18+base19, 6000) + Math.max(base17+base18+base19-6000,0);
+  }
+
+  const amps = total / 240;
+
+  // Update individual watt displays
+  setVal('val-area',     f6,  f6 > 0);
+  setVal('val-furnace',  f7,  f7 > 0);
+  setVal('val-baseboards', f8, f8 > 0);
+  setVal('val-range',    f9,  f9 > 0);
+  setVal('val-hwt',      f10, f10 > 0);
+  setVal('val-sauna',    f11, f11 > 0);
+  setVal('val-jacuzzi',  f12, f12 > 0);
+  setVal('val-ac',       f13, f13 > 0);
+  setVal('val-ev30',     f14, f14 > 0);
+  setVal('val-ev40',     f15, f15 > 0);
+  setVal('val-ev50',     f16, f16 > 0);
+  setVal('val-dryer',    Math.round(f17), f17 > 0);
+  setVal('val-range2',   Math.round(f18), f18 > 0);
+  setVal('val-dryer2',   Math.round(f19), f19 > 0);
+
+  // Breakdown card
+  const items = [
+    ['House area load', f6],
+    ['Electric furnace', f7],
+    ['Baseboards', f8],
+    ['Electric range', f9],
+    ['Electric HWT', f10],
+    ['Sauna', f11],
+    ['Jacuzzi', f12],
+    ['AC', f13],
+    ['EV charger (30A)', f14],
+    ['EV charger (40A)', f15],
+    ['EV charger (50A)', f16],
+    ['Electric dryer', Math.round(f17)],
+    ['Additional range', Math.round(f18)],
+    ['Additional dryer', Math.round(f19)],
+  ].filter(([,v]) => v > 0);
+
+  const bc = document.getElementById('breakdown-card');
+  bc.innerHTML = items.map(([label, val]) =>
+    `<div class="breakdown-row"><span class="breakdown-label">${label}</span><span class="breakdown-val">${val.toLocaleString()} W</span></div>`
+  ).join('') + `<div class="breakdown-row" style="border-top:1px solid rgba(255,255,255,0.15);margin-top:4px"><span style="font-weight:600;color:var(--text)">Total</span><span class="breakdown-val" style="color:var(--accent)">${Math.round(total).toLocaleString()} W</span></div>`;
+
+  // Outputs
+  document.getElementById('out-watts').textContent = Math.round(total).toLocaleString();
+  document.getElementById('out-amps').textContent  = amps.toFixed(1);
+
+  const ampEl = document.getElementById('out-amps');
+  ampEl.classList.remove('warn','danger');
+  if (amps > 200) ampEl.classList.add('danger');
+  else if (amps > 125) ampEl.classList.add('warn');
+
+  let service = '100A';
+  if (amps > 175) service = '200A+';
+  else if (amps > 100) service = '200A';
+  else if (amps > 60) service = '125A';
+  document.getElementById('out-service').textContent = service;
+}
+
+calc();
+</script>
+</body>
+</html>
